@@ -1,0 +1,87 @@
+{
+  "name": "My workflow 11",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -580,
+        -60
+      ],
+      "id": "9c057ba6-fbf2-4bd6-8539-d925df20b24d",
+      "name": "When clicking ‘Test workflow’"
+    },
+    {
+      "parameters": {
+        "url": "https://rpikafnalkreqilhspcy.supabase.co/rest/v1/chatbot_memory?select=*",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -360,
+        -60
+      ],
+      "id": "7dbe8e4d-e366-4b0d-9bc7-4e05ee1e3a31",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "kXsEagNQXvLSQTCW",
+          "name": "Custom Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "from datetime import datetime\n\nresult = []\nsession_id = \"\"\n\nfor i in range(len(items)):\n    current = items[i]['json']\n\n    if current.get('sender_type') == 'customer' and current.get('customer_message'):\n        next_item = None\n        for item in items:\n            if (\n                item['json'].get('sender_type') == 'staff' and\n                datetime.fromisoformat(item['json'].get('timestamp')) > datetime.fromisoformat(current.get('timestamp')) and\n                item['json'].get('staff_reply')):\n                next_item = item\n                break\n\n        if next_item:\n            session_id = current.get('session_id')\n            result.append({\n                'json': {\n                    'session_id': session_id,\n                    'prompt': f\"Q: {current.get('customer_message')}\\nA: {next_item['json'].get('staff_reply')}\"\n                }\n            })\n\nreturn result\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -140,
+        -60
+      ],
+      "id": "4461341b-a55c-4aca-ac13-207886391ae0",
+      "name": "Tạo dữ liệu huấn luyện"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Test workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Tạo dữ liệu huấn luyện",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "af023623-af0a-4478-aef9-97e8ce3f0260",
+  "meta": {
+    "instanceId": "95b78d5eb800bc9225d679504180f6e31f10edf7875386e6372e5f2f21fe927a"
+  },
+  "id": "J8FRFju1vckz7veU",
+  "tags": []
+}

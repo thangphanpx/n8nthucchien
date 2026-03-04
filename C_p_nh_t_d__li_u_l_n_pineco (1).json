@@ -1,0 +1,92 @@
+{
+  "name": "Cập nhật dữ liệu lên pineco",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1040,
+        -240
+      ],
+      "id": "9c057ba6-fbf2-4bd6-8539-d925df20b24d",
+      "name": "When clicking ‘Test workflow’"
+    },
+    {
+      "parameters": {
+        "url": "https://rpikafnalkreqilhspcy.supabase.co/rest/v1/chatbot_memory?select=*",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -820,
+        -240
+      ],
+      "id": "7dbe8e4d-e366-4b0d-9bc7-4e05ee1e3a31",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "kXsEagNQXvLSQTCW",
+          "name": "Custom Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = [];\nlet session_id = \"\";\n\n// Lấy session_id một lần từ item đầu tiên có session_id hợp lệ\nfor (const item of items) {\n  const sid = item.json.session_id;\n  if (sid) {\n    session_id = sid;\n    break;\n  }\n}\n\n// Duyệt và tạo danh sách Q&A\nfor (let i = 0; i < items.length; i++) {\n  const current = items[i].json;\n\n  if (current.sender_type === 'customer' && current.customer_message) {\n    let nextItem = null;\n\n    for (const item of items) {\n      const itemJson = item.json;\n\n      if (\n        itemJson.sender_type === 'staff' &&\n        new Date(itemJson.timestamp) > new Date(current.timestamp) &&\n        itemJson.staff_reply\n      ) {\n        nextItem = item;\n        break;\n      }\n    }\n\n    if (nextItem) {\n      result.push({\n        json: {\n          session_id: session_id,\n          prompt: `Q: ${current.customer_message}\\nA: ${nextItem.json.staff_reply}`\n        }\n      });\n    }\n  }\n}\n\nreturn result;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -580,
+        -240
+      ],
+      "id": "4461341b-a55c-4aca-ac13-207886391ae0",
+      "name": "Tạo dữ liệu huấn luyện"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Test workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Tạo dữ liệu huấn luyện",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tạo dữ liệu huấn luyện": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "7d25538d-b030-44b6-a23e-008de727a99c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "95b78d5eb800bc9225d679504180f6e31f10edf7875386e6372e5f2f21fe927a"
+  },
+  "id": "J8FRFju1vckz7veU",
+  "tags": []
+}

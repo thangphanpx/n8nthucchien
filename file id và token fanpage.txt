@@ -1,0 +1,50 @@
+{
+  "data": [
+    {
+      "access_token": "EAASv5rtCDAcBO5JoYMpQnSqTjqFoTj2DpYEEHTCqJsQZCZBSZBpZAXZC2DOL548eZBG4jMZAOk2AAFgLcbETzrqkabiktfvfxxhoPB0e7ZAr8cMCAoenIrWAgaRL5n6pKO8HgugbmyQ1ZAohciZBkdfiVzfZAdurQPmZCBJ7RXfhmDZCTrzwPdn4ZAqLtawtmNbJxiDr0c7U387ndnwU8trLcM1PEDqAo9",
+      "category": "Mua sắm & bán lẻ",
+      "category_list": [
+        {
+          "id": "200600219953504",
+          "name": "Mua sắm & bán lẻ"
+        }
+      ],
+      "name": "Mamikids",
+      "id": "1436146660008024",
+      "tasks": [
+        "MODERATE",
+        "MESSAGING",
+        "ANALYZE",
+        "ADVERTISE",
+        "CREATE_CONTENT",
+        "MANAGE"
+      ]
+    },
+    {
+      "access_token": "EAASv5rtCDAcBO8WmisKGG9QQarXMj7OvjibG7oUNZCJPRgoWPOEk68k3tCxtOOzEYkEnTlKYBSZBuIAQyOnmc1GP086sebwDo5NBw0Nln3I9sZBweAwmM11YB2TZARiwbn231OJGZAZBnPAMBBfsS1eDbh0ujdHKZAVl1oGZAJUoGxn3AeNobld8vnNAZC8ua8TGD4hNGbCZA1QqQdhmdzX1sunHYZD",
+      "category": "Người sáng tạo nội dung số",
+      "category_list": [
+        {
+          "id": "2347428775505624",
+          "name": "Người sáng tạo nội dung số"
+        }
+      ],
+      "name": "IZI HOME - Gia dụng thông minh",
+      "id": "101360442285223",
+      "tasks": [
+        "MODERATE",
+        "MESSAGING",
+        "ANALYZE",
+        "ADVERTISE",
+        "CREATE_CONTENT",
+        "MANAGE"
+      ]
+    }
+  ],
+  "paging": {
+    "cursors": {
+      "before": "QVFIUjRXbEwxSS1ZAeGxXdks4M3cxWVVIYmFGS0NSb3k1ZA3F1Y2RDeFB0X2dJUy1NOGpzU1RXMUt0RDFSOFJJREhHZAGEyVVVFRVZAkQWQ2NU5feFRmRVpkMjNR",
+      "after": "QVFIUlRPOC1CTU8wYzc2WUZATQXd5R09SNnJmbVYxaGdtczVLdnB5Wi1BdDRJQ3E2Ni1wcWJGMjVzb2tiMl9ZAaU1tXzdSWmxuMThEVGpZAU1NfSFlmWHN3ajd3"
+    }
+  }
+}

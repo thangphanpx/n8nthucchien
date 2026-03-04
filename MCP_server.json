@@ -1,0 +1,64 @@
+{
+  "name": "MCP Weather Flow",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "my-mcp-id-1234"
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 1,
+      "position": [100, 300],
+      "id": "mcp-trigger-node",
+      "name": "MCP Trigger",
+      "webhookId": "my-mcp-id-1234"
+    },
+    {
+      "parameters": {
+        "url": "http://api.weatherstack.com/current?access_key=697a6e0cf0292f8e933fcf3b99bd3559&query={{$json[\"city\"]}}",
+        "responseFormat": "json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [350, 300],
+      "name": "Get Weather"
+    },
+    {
+      "parameters": {
+        "functionCode": "return [{ json: { temp: $json.current.temperature, city: $json.location.name, country: $json.location.country } }];"
+      },
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [550, 300],
+      "name": "Extract Info"
+    }
+  ],
+  "connections": {
+    "MCP Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Weather",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Weather": {
+      "main": [
+        [
+          {
+            "node": "Extract Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {},
+  "tags": [],
+  "id": "mcp-weather-flow"
+}

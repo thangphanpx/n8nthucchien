@@ -1,0 +1,310 @@
+{
+  "name": "Cập nhật dữ liệu lên pineco - phân trang huấn luyện từng page",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1200,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "number": [
+            {
+              "name": "totalPages",
+              "value": 5
+            }
+          ]
+        }
+      },
+      "id": "set_total_pages",
+      "name": "Cấu hình phân trang",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        -1000,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1
+      },
+      "id": "split_pages",
+      "name": "Lặp qua trang",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "number": [
+            {
+              "name": "offset",
+              "value": "={{$itemIndex * 100}}"
+            }
+          ]
+        }
+      },
+      "id": "calc_offset",
+      "name": "Tính offset",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        -600,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://rpikafnalkreqilhspcy.supabase.co/rest/v1/chatbot_memory?select=*&limit=100&offset={{$json.offset}}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {}
+      },
+      "id": "http_request_paginated",
+      "name": "HTTP Request theo trang",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        -400,
+        -300
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "kXsEagNQXvLSQTCW",
+          "name": "Custom Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = [];\nlet session_id = \"\";\n\nfor (let i = 0; i < items.length; i++) {\n  const current = items[i].json;\n\n  if (current.sender_type === 'customer' && current.customer_message) {\n    let nextItem = null;\n\n    for (const item of items) {\n      const itemJson = item.json;\n\n      if (\n        itemJson.sender_type === 'staff' &&\n        new Date(itemJson.timestamp) > new Date(current.timestamp) &&\n        itemJson.staff_reply\n      ) {\n        nextItem = item;\n        break;\n      }\n    }\n\n    if (nextItem) {\n      session_id = current.session_id;\n      result.push({\n        json: {\n          session_id: session_id,\n          prompt: `Q: ${current.customer_message}\\nA: ${nextItem.json.staff_reply}`\n        }\n      });\n    }\n  }\n}\n\nreturn result;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -600,
+        -240
+      ],
+      "id": "4461341b-a55c-4aca-ac13-207886391ae0",
+      "name": "Tạo dữ liệu huấn luyện"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "kbchat",
+          "mode": "list",
+          "cachedResultName": "kbchat"
+        },
+        "embeddingBatchSize": 50,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.1,
+      "position": [
+        -380,
+        -240
+      ],
+      "id": "0cd64e08-9e56-4c9b-955f-afe5b112c6c0",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "WBtEGWiCM6lTvVTK",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-large",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -320,
+        -20
+      ],
+      "id": "a0149d8c-28e6-4ba4-8a31-a6178bc7d9eb",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "Emftz3wndmHgICp5",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        -100,
+        100
+      ],
+      "id": "0cede5bd-de6b-4096-8a0f-d6523bb415e1",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1,
+      "position": [
+        -100,
+        -60
+      ],
+      "id": "a2a48e19-ded1-40c5-b6d3-596368702d67",
+      "name": "Default Data Loader"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "trigger": {
+      "main": [
+        [
+          "set_total_pages",
+          0
+        ]
+      ]
+    },
+    "set_total_pages": {
+      "main": [
+        [
+          "split_pages",
+          0
+        ]
+      ]
+    },
+    "split_pages": {
+      "main": [
+        [
+          "calc_offset",
+          0
+        ]
+      ]
+    },
+    "calc_offset": {
+      "main": [
+        [
+          "http_request_paginated",
+          0
+        ]
+      ]
+    },
+    "http_request_paginated": {
+      "main": [
+        [
+          "4461341b-a55c-4aca-ac13-207886391ae0",
+          0
+        ]
+      ]
+    },
+    "4461341b-a55c-4aca-ac13-207886391ae0": {
+      "main": [
+        [
+          "0cd64e08-9e56-4c9b-955f-afe5b112c6c0",
+          0
+        ]
+      ]
+    },
+    "When clicking ‘Test workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Tạo dữ liệu huấn luyện",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tạo dữ liệu huấn luyện": {
+      "main": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store": {
+      "main": [
+        []
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4baf97dc-3edb-4d9b-917d-968357c4f212",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "95b78d5eb800bc9225d679504180f6e31f10edf7875386e6372e5f2f21fe927a"
+  },
+  "id": "J8FRFju1vckz7veU",
+  "tags": []
+}

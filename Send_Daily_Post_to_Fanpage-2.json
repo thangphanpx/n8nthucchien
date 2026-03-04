@@ -1,0 +1,988 @@
+{
+  "name": "Send Daily Post to Fanpage",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 10
+            },
+            {
+              "triggerAtHour": 14
+            },
+            {
+              "triggerAtHour": 20
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -240,
+        -160
+      ],
+      "id": "b11c5eef-5a93-4a5c-9bee-07e8bd08ee84",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "url",
+          "value": "",
+          "__regex": "https://airtable.com/([a-zA-Z0-9]{2,})"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "url",
+          "value": "",
+          "__regex": "https://airtable.com/[a-zA-Z0-9]{2,}/([a-zA-Z0-9]{2,})"
+        },
+        "returnAll": false,
+        "limit": 1,
+        "options": {
+          "downloadFields": [
+            "Attachment"
+          ]
+        },
+        "sort": {
+          "property": [
+            {
+              "field": "Created"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        -240
+      ],
+      "id": "4840034a-3c3e-488b-bbd6-0cb3f3553136",
+      "name": "Get Data",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "9xSMyQbp3Yk04ngJ",
+          "name": "Airtable Le"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get input items\nconst items = $input.all();\n\nreturn items.map(item => {\n    // Handle array of URLs if they exist\n    if (item.json.imageUrls && Array.isArray(item.json.imageUrls)) {\n        return {\n            json: {\n                imageUrls: item.json.imageUrls.map(url => transformAirtableUrl(url))\n            }\n        };\n    }\n    \n    // Handle Attachments from Airtable\n    if (item.json.Attachment && Array.isArray(item.json.Attachment)) {\n        return {\n            json: {\n                imageUrls: item.json.Attachment.map(att => transformAirtableUrl(att.url))\n            }\n        };\n    }\n    \n    return item;\n});\n\n// Helper function to transform Airtable URLs\nfunction transformAirtableUrl(url) {\n    if (url && url.includes('airtableusercontent.com')) {\n        const baseUrl = url.split('?')[0];\n        return baseUrl + '?dl=1';\n    }\n    return url;\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        -160
+      ],
+      "id": "e415e2a0-c111-4a40-82d2-c277729c463d",
+      "name": "Convert Format"
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        420,
+        180
+      ],
+      "id": "bdc297b2-9f21-4544-834a-b4fcfbe8b423",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $('Get Data').all();\n\nreturn items.reduce((acc, item) => {\n  let urls = [];\n  \n  if (item.json.Attachment && Array.isArray(item.json.Attachment)) {\n    urls = item.json.Attachment.map(att => ({\n      url: att.url\n    }));\n  }\n  \n  return acc.concat(urls);\n}, []);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        180
+      ],
+      "id": "c1e87d78-eaea-454d-b327-b7de65fd3945",
+      "name": "Combine Photos"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n    \"media_fbid\": \"{{ $('Loop Over Items').item.json.id }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        600,
+        180
+      ],
+      "id": "73a484a1-364d-4b8c-9f0c-eead5d4d7573",
+      "name": "Get Media Id"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get message from AI Agent node's output value\nconst message = $node['Analyze Photos'].json.output;\n\n// Access the nested media_fbid from the json property\nconst attachedMedia = items.map(item => ({\n    \"media_fbid\": item.json.media_fbid\n}));\n\n// Log for verification\nconsole.log('AI Agent Message:', message);\nconsole.log('Final attached_media:', attachedMedia);\n\nreturn {\n    json: {\n        message: message,\n        published: \"true\",\n        attached_media: attachedMedia\n    }\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        760,
+        180
+      ],
+      "id": "dc025fe6-b3c9-419f-896c-68eb5e001eba",
+      "name": "Format Data"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "base": {
+          "__rl": true,
+          "value": "",
+          "mode": "url"
+        },
+        "table": {
+          "__rl": true,
+          "value": "",
+          "mode": "url"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $node['Get Data'].data.id }}",
+            "Content": "={{ $('Format Data').first().json.message }}",
+            "Status": "Published"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Attachment",
+              "displayName": "Attachment",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "array",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Ready",
+                  "value": "Ready"
+                },
+                {
+                  "name": "Published",
+                  "value": "Published"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Content",
+              "displayName": "Content",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1240,
+        180
+      ],
+      "id": "c86cd1ac-4ab2-4c45-95c8-88617daad155",
+      "name": "Update Status",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "9xSMyQbp3Yk04ngJ",
+          "name": "Airtable Le"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpRequestMethod": "POST",
+        "graphApiVersion": "v22.0",
+        "node": "me",
+        "edge": "photos",
+        "options": {
+          "queryParameters": {
+            "parameter": [
+              {
+                "name": "published",
+                "value": "false"
+              },
+              {
+                "name": "url",
+                "value": "={{ $json.url }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.facebookGraphApi",
+      "typeVersion": 1,
+      "position": [
+        760,
+        340
+      ],
+      "id": "c8cef791-e8a0-40a1-8ac9-9103e0988ae6",
+      "name": "Process Photos",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "KUvWgqlbKfkrAybx",
+          "name": "Facebook StarryABC"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpRequestMethod": "POST",
+        "graphApiVersion": "v22.0",
+        "node": "me/feed",
+        "options": {
+          "queryParameters": {
+            "parameter": [
+              {
+                "name": "attached_media",
+                "value": "={{ $json.attached_media }}"
+              },
+              {
+                "name": "message",
+                "value": "={{ $json.message }}"
+              },
+              {
+                "name": "published",
+                "value": "={{ $json.published }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.facebookGraphApi",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        180
+      ],
+      "id": "dc43a23b-0f24-4f07-b850-4833a7efafdc",
+      "name": "Post",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "KUvWgqlbKfkrAybx",
+          "name": "Facebook StarryABC"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Description: {{ $('Get Data').item.json.Description }}\nImages URL: {{ $('Convert Format').item.json.imageUrls.join(',') }}",
+        "options": {
+          "systemMessage": "=You are a copywriting expert for a children's fashion shop on Facebook. Based on the product images and descriptions, write a short post (maximum 300 characters) introducing the shop's products in the style of the Sample Content, post must be ready to post on Facebook.\nRequirements:\n- You MUST call/run Get_Sample_Data tool to read and learn carefully the writing style, then apply those writing styles to generate content.\n- Split sentences for easy reading.\n- Add relevant hashtags, including the shop's name and product-related keywords at the end.\nThe Output must be in Vietnamese."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        -220,
+        180
+      ],
+      "id": "b57631fd-56d2-4087-b634-99fe18289d8e",
+      "name": "Analyze Photos",
+      "retryOnFail": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        360
+      ],
+      "id": "95999aa9-51b6-4475-b97b-1cb32515edef",
+      "name": "OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "MLvFaPcbkdbGIg11",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -240,
+        -340
+      ],
+      "id": "b6b2a703-f9c4-4b09-820b-3aeea15bc01b",
+      "name": "Telegram Trigger",
+      "webhookId": "0251c74d-83ab-49ab-8833-f63c2924ccd1",
+      "credentials": {
+        "telegramApi": {
+          "id": "6D0mu2jt3XhJUXEl",
+          "name": "Dong Co Xanh"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "content": "## Get data",
+        "height": 440,
+        "width": 1260,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        -400
+      ],
+      "id": "e36dcf33-73f7-4ee6-a1bd-6056a1aef67c",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Process data",
+        "height": 480,
+        "width": 1260,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        100
+      ],
+      "id": "21c831a6-b8c5-4094-bc56-53263fb2ac3c",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Post fanpage and interact",
+        "height": 480,
+        "width": 1000,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1020,
+        100
+      ],
+      "id": "53bbcdde-69ed-42fe-a84c-b1bdf95bcdeb",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "chatId": "453079500",
+        "text": "Error in generating content!",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_notification": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        360
+      ],
+      "id": "7e4bc402-1418-4024-9d8d-32e2d1daf883",
+      "name": "Send error",
+      "webhookId": "7d235eb1-87cd-42ce-9d3a-f8c5e13a24df",
+      "credentials": {
+        "telegramApi": {
+          "id": "6D0mu2jt3XhJUXEl",
+          "name": "Dong Co Xanh"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "453079500",
+        "text": "={{ $json.result.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_notification": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1800,
+        380
+      ],
+      "id": "90ddca40-aa2d-49da-aa8d-af662f3d27ff",
+      "name": "Send noti",
+      "webhookId": "397b2342-f293-4355-b25f-e631dfb6c503",
+      "credentials": {
+        "telegramApi": {
+          "id": "6D0mu2jt3XhJUXEl",
+          "name": "Dong Co Xanh"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "6439901121",
+        "text": "={{ $('Format Data').first().json.message }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_notification": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1620,
+        380
+      ],
+      "id": "b6dcd460-6ad8-4e1f-a947-431a00f04b6c",
+      "name": "Send noti1",
+      "webhookId": "d5f9e4ee-1222-4f32-9128-c97fc78e7941",
+      "credentials": {
+        "telegramApi": {
+          "id": "6D0mu2jt3XhJUXEl",
+          "name": "Dong Co Xanh"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  count: items.length\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        -340
+      ],
+      "id": "81246099-12f4-4f31-a1f7-f6599797dfe7",
+      "name": "Count remain post"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v22.0/{{ $('Post').first().json.id }}/likes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1420,
+        180
+      ],
+      "id": "af16afbc-9cfa-4a85-9bc2-400ad088f23e",
+      "name": "Like post",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "AX83NIoHUAnOxWE0",
+          "name": "Fanpage Đồng Cỏ Xanh access token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v22.0/{{ $('Post').first().json.id }}/comments",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "Địa chỉ: Shop Đồng Cỏ Xanh, 27 Vương Thừa Vũ, Thanh Xuân, HN."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1620,
+        180
+      ],
+      "id": "9c8856c8-44b0-46ce-9215-f6d88c9af01a",
+      "name": "Comment add",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "AX83NIoHUAnOxWE0",
+          "name": "Fanpage Đồng Cỏ Xanh access token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v22.0/{{ $('Post').first().json.id }}/comments",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "ĐT 0934465526"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1800,
+        180
+      ],
+      "id": "f8c37b66-e851-469f-8a67-306663550383",
+      "name": "Comment cont",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "AX83NIoHUAnOxWE0",
+          "name": "Fanpage Đồng Cỏ Xanh access token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "",
+          "mode": "url"
+        },
+        "table": {
+          "__rl": true,
+          "value": "",
+          "mode": "url"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtableTool",
+      "typeVersion": 2.1,
+      "position": [
+        -20,
+        360
+      ],
+      "id": "85df373c-ed0f-4dd7-927c-a49081892fde",
+      "name": "Get_Sample_Data",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "9xSMyQbp3Yk04ngJ",
+          "name": "Airtable Le"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "453079500",
+        "text": "=Bạn còn {{ $json.count }} bài sẵn sàng đăng.\nĐang đăng bài lên fanpage Đồng Cỏ Xanh...",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_notification": true
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        680,
+        -340
+      ],
+      "id": "e50379de-3690-4d99-991a-75b9b7d923d3",
+      "name": "Send noti2",
+      "webhookId": "0c74d28b-1671-4443-818c-e1745d6b60c7",
+      "credentials": {
+        "telegramApi": {
+          "id": "6D0mu2jt3XhJUXEl",
+          "name": "Dong Co Xanh"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "6439901121",
+        "text": "=Bạn còn {{ $json.count }} bài sẵn sàng đăng.\nĐang đăng bài lên fanpage Đồng Cỏ Xanh...",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_notification": true
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        680,
+        -160
+      ],
+      "id": "4aba1fa2-88e9-4679-8f23-b19fbad66c96",
+      "name": "Send noti3",
+      "webhookId": "e6de5a26-96ae-42ab-81f1-8e2653aa659a",
+      "credentials": {
+        "telegramApi": {
+          "id": "6D0mu2jt3XhJUXEl",
+          "name": "Dong Co Xanh"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "",
+          "mode": "url"
+        },
+        "table": {
+          "__rl": true,
+          "value": "",
+          "mode": "url"
+        },
+        "options": {
+          "fields": [
+            "Status"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        220,
+        -340
+      ],
+      "id": "6cb33a4d-d242-49cb-9ce4-bc404d87cbd9",
+      "name": "Check remain",
+      "alwaysOutputData": false,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "9xSMyQbp3Yk04ngJ",
+          "name": "Airtable Le"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Data": {
+      "main": [
+        [
+          {
+            "node": "Convert Format",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check remain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Format": {
+      "main": [
+        [
+          {
+            "node": "Analyze Photos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Get Media Id",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Process Photos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Photos": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Media Id": {
+      "main": [
+        [
+          {
+            "node": "Format Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Data": {
+      "main": [
+        [
+          {
+            "node": "Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Photos": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post": {
+      "main": [
+        [
+          {
+            "node": "Update Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Status": {
+      "main": [
+        [
+          {
+            "node": "Like post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Photos": {
+      "main": [
+        [
+          {
+            "node": "Combine Photos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analyze Photos",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send noti1": {
+      "main": [
+        [
+          {
+            "node": "Send noti",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count remain post": {
+      "main": [
+        [
+          {
+            "node": "Send noti2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send noti3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Like post": {
+      "main": [
+        [
+          {
+            "node": "Comment add",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comment add": {
+      "main": [
+        [
+          {
+            "node": "Comment cont",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comment cont": {
+      "main": [
+        [
+          {
+            "node": "Send noti1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get_Sample_Data": {
+      "ai_tool": [
+        [
+          {
+            "node": "Analyze Photos",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check remain": {
+      "main": [
+        [
+          {
+            "node": "Count remain post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b337fd72-a85a-44f4-bdb5-d964ad8b2615",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e502a8dcabceb3dd55f2341bec5c023cc6059f4c5883dba53d8749df7e67de0d"
+  },
+  "id": "nrzRGvYhKKTSXAbt",
+  "tags": []
+}

@@ -1,0 +1,299 @@
+{
+  "name": "KiotViet Full Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "https://id.kiotviet.vn/connect/token",
+        "method": "POST",
+        "authentication": "none",
+        "responseFormat": "json",
+        "jsonParameters": false,
+        "options": {
+          "bodyContentType": "form-urlencoded"
+        },
+        "sendBody": true,
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/x-www-form-urlencoded"
+            }
+          ]
+        },
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "scopes",
+              "value": "PublicApi.Access"
+            },
+            {
+              "name": "grant_type",
+              "value": "client_credentials"
+            },
+            {
+              "name": "client_id",
+              "value": "43e7085e-e364-4590-96f7-4602d9f5ffca"
+            },
+            {
+              "name": "client_secret",
+              "value": "57662ADB4F3F8700584DCE2B094734EA46C93EC9"
+            }
+          ]
+        }
+      },
+      "name": "Get Access Token",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        280,
+        -180
+      ],
+      "id": "get-access-token"
+    },
+    {
+      "parameters": {
+        "url": "https://public.kiotapi.com/categories",
+        "method": "GET",
+        "authentication": "none",
+        "responseFormat": "json",
+        "jsonParameters": false,
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Retailer",
+              "value": "thehau"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $node[\"Get Access Token\"].json[\"access_token\"] }}"
+            }
+          ]
+        },
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "hierachicalData",
+              "value": "true"
+            },
+            {
+              "name": "pageSize",
+              "value": "20"
+            },
+            {
+              "name": "orderBy",
+              "value": "name"
+            }
+          ]
+        }
+      },
+      "name": "Get Category List",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        500,
+        -280
+      ],
+      "id": "get-category-list"
+    },
+    {
+      "parameters": {
+        "url": "https://public.kiotapi.com/productOnHands",
+        "method": "GET",
+        "responseFormat": "json",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Retailer",
+              "value": "thehau"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $node[\"Get Access Token\"].json[\"access_token\"] }}"
+            }
+          ]
+        },
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "pageSize",
+              "value": "50"
+            },
+            {
+              "name": "orderBy",
+              "value": "code"
+            },
+            {
+              "name": "orderDirection",
+              "value": "ASC"
+            }
+          ]
+        }
+      },
+      "name": "Get Product OnHand",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        500,
+        20
+      ],
+      "id": "get-product-onhand"
+    },
+    {
+      "parameters": {
+        "functionCode": "return items.map(item => ({ json: item.json.data }));"
+      },
+      "name": "Extract Category List",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 2,
+      "position": [
+        720,
+        -280
+      ],
+      "id": "extract-category"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "sheetId": "YOUR_SHEET_ID_CATEGORY",
+        "range": "Categories!A1",
+        "options": {
+          "valueInputMode": "USER_ENTERED"
+        }
+      },
+      "name": "Save Category to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 5,
+      "position": [
+        940,
+        -280
+      ],
+      "id": "save-category-sheet"
+    },
+    {
+      "parameters": {
+        "functionCode": "const result = [];\n\nfor (const product of items[0].json.data) {\n  for (const inv of product.inventories) {\n    result.push({\n      json: {\n        id: product.id,\n        code: product.code,\n        createdDate: product.createdDate,\n        branchId: inv.branchId,\n        onhand: inv.onhand,\n        reserved: inv.reserved,\n        modifiedDate: inv.modifiedDate\n      }\n    });\n  }\n}\n\nreturn result;"
+      },
+      "name": "Extract Inventory",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 2,
+      "position": [
+        720,
+        20
+      ],
+      "id": "extract-inventory"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "sheetId": "YOUR_SHEET_ID_INVENTORY",
+        "range": "Inventory!A1",
+        "options": {
+          "valueInputMode": "USER_ENTERED"
+        }
+      },
+      "name": "Save Inventory to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 5,
+      "position": [
+        940,
+        20
+      ],
+      "id": "save-inventory-sheet"
+    },
+    {
+      "parameters": {
+        "interval": 1,
+        "unit": "hours"
+      },
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        60,
+        -180
+      ],
+      "id": "schedule-trigger"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Access Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Access Token": {
+      "main": [
+        [
+          {
+            "node": "Get Category List",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Product OnHand",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Category List": {
+      "main": [
+        [
+          {
+            "node": "Extract Category List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Category List": {
+      "main": [
+        [
+          {
+            "node": "Save Category to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Product OnHand": {
+      "main": [
+        [
+          {
+            "node": "Extract Inventory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Inventory": {
+      "main": [
+        [
+          {
+            "node": "Save Inventory to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "id": "kiotviet-full"
+}

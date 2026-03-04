@@ -1,0 +1,29 @@
+Đây là những sản phẩm, giả sử mình có trong DB trong kho của cửa hàng, 
+và cần tìm ra sp từ ảnh mà KH yêu cầu
+
+product_001 là cái cần tìm
+KH là cái KH dua
+
+kết quả
+{
+  "results": [
+    {
+      "sku": "A280",
+      "name": "Sandal thá»ƒ thao nam mÃ u Ä‘en",
+      "image_url": "/images/product_001.jpg"
+    },
+    {
+      "sku": "A323",
+      "name": "Sandal nam",
+      "image_url": "/images/product_005.jpg"
+    },
+    {
+      "sku": "A123",
+      "name": "Sandal thá»ƒ thao nam mÃ u nÃ¢u",
+      "image_url": "/images/product_003.jpg"
+    }
+  ]
+}
+
+sẽ không có cách nào tìm dung 100%, 90% là tối da
+do vậy, m cần hỏi kh muốn cái mã nào

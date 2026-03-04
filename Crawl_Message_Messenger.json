@@ -1,0 +1,294 @@
+{
+  "name": "Crawl Message Messenger",
+  "nodes": [
+    {
+      "parameters": {
+        "graphApiVersion": "v22.0",
+        "node": "=",
+        "edge": "=messages?fields=from,message&limit=20",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.facebookGraphApi",
+      "typeVersion": 1,
+      "position": [
+        100,
+        -950
+      ],
+      "id": "36aedba0-8fa5-4575-9912-aa8133ec203e",
+      "name": "Facebook Graph API"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "insert",
+              "text": "={{ $json.threadData.join('\\n') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        540,
+        -1000
+      ],
+      "id": "bff8912c-9110-447b-90dc-d141c208cc94",
+      "name": "Google Docs"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -120,
+        -950
+      ],
+      "id": "3c16e9f7-2a11-470b-ac3c-de2e5504da14",
+      "name": "When clicking ‘Test workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "get"
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        980,
+        -800
+      ],
+      "id": "f56169a6-8b41-4003-bfa3-f7045092c3a1",
+      "name": "Google Docs1",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "VDZj5tqWvawg3jkK",
+          "name": "Google Docs account 1965c91e3e3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const docsData = $json.content\n\nconst arrData = docsData.split('\\n')\n\nconst reverseData = arrData.reverse()\n\nconst mapData = reverseData.map(data => data.replace(/\\s{2,}/g, '\\n'))\n\nreturn { mapData: mapData }"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        -800
+      ],
+      "id": "40fba4bc-0f11-4a3e-bfe3-9573b6635de8",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "insert",
+              "text": "={{ $json.mapData.join('\\n') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        1420,
+        -800
+      ],
+      "id": "451fe245-03ed-49fb-9764-8661783aa189",
+      "name": "Google Docs2",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "VDZj5tqWvawg3jkK",
+          "name": "Google Docs account 1965c91e3e3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const data = $json.data\n\nconst threadData = data.map(item => {\n  let messageFrom = item.from.name\n  let messageContent = item.message\n\n  messageContent = messageContent.replace(/\\n/g, \" \")\n    \n  return `${messageFrom}: ${messageContent}`\n})\n\nconst after = $json.paging.cursors.after ?? ''\nconst next = $json.paging.next ?? ''\n\nreturn { threadData: threadData, after: after, next: next }"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        320,
+        -950
+      ],
+      "id": "e2966ed0-a2bf-4342-a39c-6a95cd0f775e",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "359830d1-20fd-4dc7-b86b-0bc87460e68f",
+              "leftValue": "={{ $('Code').item.json.next }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        760,
+        -1000
+      ],
+      "id": "d1df2de1-5269-4eb0-8ffb-cb477cc1188a",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "graphApiVersion": "v22.0",
+        "node": "=",
+        "edge": "=messages?fields=from,message&limit=20&after={{ $('Code').item.json.after }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.facebookGraphApi",
+      "typeVersion": 1,
+      "position": [
+        980,
+        -1000
+      ],
+      "id": "96d28f96-e14f-431a-a969-efa6585829fe",
+      "name": "Facebook Graph API1",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "EENkNbfCFzbdAQDY",
+          "name": "Facebook Graph account 1965c856fb0"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Facebook Graph API": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Docs": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Test workflow’": {
+      "main": [
+        [
+          {
+            "node": "Facebook Graph API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Docs1": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "Google Docs2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Google Docs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Facebook Graph API1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Docs1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Facebook Graph API1": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": 120
+  },
+  "versionId": "556c7fa5-7a7e-43c5-be98-c934fa6422e4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "29529c6d9a87020e2baeeb323cbc7d75a3f7569dc9ef9d8e01ad746601b233dd"
+  },
+  "id": "AUZczWsDFEWofICb",
+  "tags": []
+}

@@ -1,0 +1,329 @@
+{
+  "name": "My workflow 12",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "46822093-997d-4b91-9459-fff8a56067b1",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "number": [
+            {
+              "name": "totalPages",
+              "value": 5
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e59f5c7a-5a14-4092-a94e-4ba94f551476",
+      "name": "Cấu hình phân trang",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        1480,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "a8d96578-74f6-47a5-a721-46671349a664",
+      "name": "Lặp qua trang",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "number": [
+            {
+              "name": "offset",
+              "value": "={{$itemIndex * 100}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ad7ec9d1-5f62-4932-bb3b-24bccdf4827e",
+      "name": "Tính offset",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        2060,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://rpikafnalkreqilhspcy.supabase.co/rest/v1/chatbot_memory?select=*&limit=100&offset={{$json.offset}}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {}
+      },
+      "id": "0fcf0e65-d344-462d-a00e-59142b6a5675",
+      "name": "HTTP Request theo trang",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        2320,
+        560
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "kXsEagNQXvLSQTCW",
+          "name": "Custom Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = [];\nlet session_id = \"\";\n\n// Lấy session_id một lần từ item đầu tiên có session_id hợp lệ\nfor (const item of items) {\n  const sid = item.json.session_id;\n  if (sid) {\n    session_id = sid;\n    break;\n  }\n}\n\n// Duyệt và tạo danh sách Q&A\nfor (let i = 0; i < items.length; i++) {\n  const current = items[i].json;\n\n  if (current.sender_type === 'customer' && current.customer_message) {\n    let nextItem = null;\n\n    for (const item of items) {\n      const itemJson = item.json;\n\n      if (\n        itemJson.sender_type === 'staff' &&\n        new Date(itemJson.timestamp) > new Date(current.timestamp) &&\n        itemJson.staff_reply\n      ) {\n        nextItem = item;\n        break;\n      }\n    }\n\n    if (nextItem) {\n      result.push({\n        json: {\n          session_id: session_id,\n          prompt: `Q: ${current.customer_message}\\nA: ${nextItem.json.staff_reply}`\n        }\n      });\n    }\n  }\n}\n\nreturn result;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2580,
+        540
+      ],
+      "id": "3978405b-4a2b-49a1-9360-50603ff0cc88",
+      "name": "Tạo dữ liệu huấn luyện"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "kbchat",
+          "mode": "list",
+          "cachedResultName": "kbchat"
+        },
+        "embeddingBatchSize": 50,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.1,
+      "position": [
+        2760,
+        700
+      ],
+      "id": "ca4e2a8c-a36c-4bc9-94fa-f07b1dd5734d",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "WBtEGWiCM6lTvVTK",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-large",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2200,
+        1020
+      ],
+      "id": "abbf5cf6-db46-43d5-8124-a5f622ca4ecf",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "Emftz3wndmHgICp5",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        2400,
+        1080
+      ],
+      "id": "e7273f38-db2d-428f-8ada-82d29a112fa8",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1,
+      "position": [
+        2620,
+        1000
+      ],
+      "id": "d48fbd5b-438c-4cfc-b1d5-e1bc98a58980",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "batchSize": "={{ $json.totalPages }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1880,
+        560
+      ],
+      "id": "11c6eee9-83f6-4b31-b7d5-e8f768eeda8e",
+      "name": "Loop Over Items"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Tạo dữ liệu huấn luyện": {
+      "main": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Cấu hình phân trang",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cấu hình phân trang": {
+      "main": [
+        [
+          {
+            "node": "Lặp qua trang",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lặp qua trang": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tính offset": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request theo trang",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request theo trang": {
+      "main": [
+        [
+          {
+            "node": "Tạo dữ liệu huấn luyện",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Tính offset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "0389cbf8-56aa-461a-b3c0-1d1113a8363d",
+  "meta": {
+    "instanceId": "95b78d5eb800bc9225d679504180f6e31f10edf7875386e6372e5f2f21fe927a"
+  },
+  "id": "AVCIYMyUKw0Lz5YA",
+  "tags": []
+}

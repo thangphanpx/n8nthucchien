@@ -1,0 +1,281 @@
+{
+    "nodes": [
+      {
+        "id": "1",
+        "name": "Form Trigger",
+        "type": "n8n-nodes-base.formTrigger",
+        "position": [100, 300],
+        "parameters": {
+          "formTitle": "Submit form",
+          "triggerOn": "formSubmitted"
+        }
+      },
+      {
+        "id": "2",
+        "name": "Upload Photo",
+        "type": "n8n-nodes-base.httpRequest",
+        "position": [300, 300],
+        "parameters": {
+          "method": "POST",
+          "url": "{{$workflow.variables.uploadUrl}}",
+          "options": {
+            "formData": true
+          }
+        }
+      },
+      {
+        "id": "3",
+        "name": "Product Photography Agent",
+        "type": "n8n-nodes-base.httpRequest",
+        "position": [500, 300],
+        "parameters": {
+          "method": "POST",
+          "url": "{{$workflow.variables.apiUrl}}",
+          "options": {
+            "bodyContentType": "json"
+          }
+        }
+      },
+      {
+        "id": "4",
+        "name": "Download Original",
+        "type": "n8n-nodes-base.httpRequest",
+        "position": [700, 300],
+        "parameters": {
+          "method": "GET",
+          "url": "{{$json.downloadUrl}}",
+          "options": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      {
+        "id": "5",
+        "name": "Create Graphic",
+        "type": "n8n-nodes-base.httpRequest",
+        "position": [900, 300],
+        "parameters": {
+          "method": "POST",
+          "url": "{{$workflow.variables.graphicApiUrl}}",
+          "authentication": "genericCredentialType"
+        }
+      },
+      {
+        "id": "6",
+        "name": "Convert to Binary",
+        "type": "n8n-nodes-base.function",
+        "position": [1100, 300],
+        "parameters": {
+          "functionCode": "// Convert image to binary format\nreturn items;"
+        }
+      },
+      {
+        "id": "7",
+        "name": "Get URL",
+        "type": "n8n-nodes-base.httpRequest",
+        "position": [100, 500],
+        "parameters": {
+          "method": "POST",
+          "url": "https://api.imgbb.com/1..."
+        }
+      },
+      {
+        "id": "8",
+        "name": "Generate Videos",
+        "type": "n8n-nodes-base.httpRequest",
+        "position": [250, 500],
+        "parameters": {
+          "method": "POST",
+          "url": "https://api.dev.runway..."
+        }
+      },
+      {
+        "id": "9",
+        "name": "30 Seconds",
+        "type": "n8n-nodes-base.wait",
+        "position": [400, 500],
+        "parameters": {
+          "waitType": "seconds",
+          "seconds": 30
+        }
+      },
+      {
+        "id": "10",
+        "name": "Get Videos",
+        "type": "n8n-nodes-base.httpRequest",
+        "position": [550, 500],
+        "parameters": {
+          "method": "GET",
+          "url": "{{$node[\"Generate Videos\"].json.resultUrl}}"
+        }
+      },
+      {
+        "id": "11",
+        "name": "If",
+        "type": "n8n-nodes-base.if",
+        "position": [700, 500],
+        "parameters": {
+          "conditions": {
+            "number": [
+              {
+                "value1": "{{$json.status}}",
+                "operation": "equal",
+                "value2": "complete"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "12",
+        "name": "Send Finished Products",
+        "type": "n8n-nodes-base.gmail",
+        "position": [850, 500],
+        "parameters": {
+          "operation": "send",
+          "subject": "Your video is ready",
+          "text": "{{$json.message}}"
+        }
+      }
+    ],
+    "connections": {
+      "Form Trigger": {
+        "main": [
+          [
+            {
+              "node": "Upload Photo",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Upload Photo": {
+        "main": [
+          [
+            {
+              "node": "Product Photography Agent",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Product Photography Agent": {
+        "main": [
+          [
+            {
+              "node": "Download Original",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Download Original": {
+        "main": [
+          [
+            {
+              "node": "Create Graphic",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Create Graphic": {
+        "main": [
+          [
+            {
+              "node": "Convert to Binary",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Convert to Binary": {
+        "main": [
+          [
+            {
+              "node": "Get URL",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get URL": {
+        "main": [
+          [
+            {
+              "node": "Generate Videos",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Generate Videos": {
+        "main": [
+          [
+            {
+              "node": "30 Seconds",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "30 Seconds": {
+        "main": [
+          [
+            {
+              "node": "Get Videos",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get Videos": {
+        "main": [
+          [
+            {
+              "node": "If",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "If": {
+        "main": [
+          [
+            {
+              "node": "Send Finished Products",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "30 Seconds",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "saveExecutionProgress": true,
+      "saveManualExecutions": true,
+      "timezone": "default"
+    },
+    "staticData": null,
+    "tags": ["image", "video", "processing", "workflow"],
+    "versionId": "1.0"
+  }

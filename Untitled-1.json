@@ -1,0 +1,45 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "url": "https://api.mami.vn/your/endpoint",
+        "method": "GET",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": true
+            }
+          }
+        },
+        "oAuth2Api": {
+          "includeCredentialsOnRefreshOnBody": false,
+          "clientCredentials": {
+            "grantType": "clientCredentials"
+          },
+          "tokenType": "Bearer",
+          "clientId": "43e7085e-e364-4590-9df7-4602d9f5ffca",
+          "clientSecret": "C3DDDDF72C5D7E2F9C2852DF02B82574A6C0D8",
+          "accessTokenUrl": "https://api.mami.vn/oauth2/token",
+          "scope": ""
+        }
+      },
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        880,
+        380
+      ]
+    }
+  ],
+  "connections": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {},
+  "versionId": "",
+  "triggerCount": 0,
+  "tags": []
+}

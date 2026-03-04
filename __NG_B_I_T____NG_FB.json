@@ -1,0 +1,284 @@
+{
+  "name": "ĐĂNG BÀI TỰ ĐỘNG FB",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -900,
+        -160
+      ],
+      "id": "d8d02e59-5d3c-49d4-a9de-68cbb43266aa",
+      "name": "When clicking ‘Test workflow’"
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v18.0/262210327482211/posts?fields=message,attachments{media,subattachments},full_picture&limit=5&access_token=EAAJsTwK8lY8BOZCJDbzekZCjLY1ceXNyJqwvDQT9DO9UwUfSJK1z05RFf0Pudo1cZCVMq8RKcsqv96efktZCXjiJpPGCPr5C6wOPwpcrDVr1ZCxZBjZBEbTHYRO7hAqZBsBJqzm0R1Q5JgNUcp5KFYZBqPHZA4tbGKbMFBWX7RS6qz3igs6VQi2cdVHtMSJBTkph738rHFcGsLZCXI14eFgUZAKKVmTdvNgApxZBLaKtDRYVq",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_token ",
+              "value": "=EAAJsTwK8lY8BOZCJDbzekZCjLY1ceXNyJqwvDQT9DO9UwUfSJK1z05RFf0Pudo1cZCVMq8RKcsqv96efktZCXjiJpPGCPr5C6wOPwpcrDVr1ZCxZBjZBEbTHYRO7hAqZBsBJqzm0R1Q5JgNUcp5KFYZBqPHZA4tbGKbMFBWX7RS6qz3igs6VQi2cdVHtMSJBTkph738rHFcGsLZCXI14eFgUZAKKVmTdvNgApxZBLaKtDRYVq"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -580,
+        -180
+      ],
+      "id": "4c37676b-e218-4903-b2f0-9321ee860618",
+      "name": "LẤY BÀI VIẾT FB"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4",
+          "mode": "list",
+          "cachedResultName": "GPT-4"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Dựa trên nội dung gốc và danh sách ảnh sản phẩm, hãy viết lại bài quảng cáo sao cho hấp dẫn, phù hợp với nội dung\n\nNội dung gốc:\n{{ $json.message }}\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        540,
+        -180
+      ],
+      "id": "e0851f5d-4162-40f5-af73-d3c84d83a7a6",
+      "name": "OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "7oqdn0xZt7P8U7BI",
+          "name": "OpenAi -haydv130887"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const urls = $items(\"UPLOAD ẢNH1\", 0)[0].json.array_url || [];\n\nreturn [\n  {\n    json: {\n      attached_media: urls.map(url => ({\n        media_fbid: url\n      }))\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        -180
+      ],
+      "id": "a8bf4061-932d-48c3-a7a8-0a479c1fe765",
+      "name": "lấy id ảnh"
+    },
+    {
+      "parameters": {
+        "url": "https://graph.facebook.com/v18.0/262210327482211/posts?fields=message,attachments{media,subattachments},full_picture&limit=5&access_token=EAAJsTwK8lY8BOZCJDbzekZCjLY1ceXNyJqwvDQT9DO9UwUfSJK1z05RFf0Pudo1cZCVMq8RKcsqv96efktZCXjiJpPGCPr5C6wOPwpcrDVr1ZCxZBjZBEbTHYRO7hAqZBsBJqzm0R1Q5JgNUcp5KFYZBqPHZA4tbGKbMFBWX7RS6qz3igs6VQi2cdVHtMSJBTkph738rHFcGsLZCXI14eFgUZAKKVmTdvNgApxZBLaKtDRYVq",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -360,
+        -180
+      ],
+      "id": "074c97f4-a0bd-4a1c-b911-dd723ee52ed0",
+      "name": "Lay_toan_bo_anh"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $json.data || [];\nconst urls = [];\n\ndata.forEach((item) => {\n  const attachments = item.attachments?.data || [];\n\n  attachments.forEach((att) => {\n    const main = att.media?.image?.src;\n    if (main) urls.push(main);\n\n    const subs = att.subattachments?.data || [];\n    subs.forEach((s) => {\n      const sub = s?.media?.image?.src;\n      if (sub) urls.push(sub);\n    });\n  });\n});\n\nreturn [\n  {\n    json: {\n      array_url: urls,\n      message: data[0]?.message || \"\"\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -120,
+        -180
+      ],
+      "id": "08d3586e-6eef-41f8-ad42-b6e0cec090e7",
+      "name": "UPLOAD ẢNH1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v19.0/101360442285223/feed",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={\n  \"message\": \"{{ $('OpenAI').item.json.message }}\",\n  \"attached_media\": {{ JSON.stringify($('lấy id ảnh').item.json.attached_media) }},\n  \"access_token\": \"EAAJsTwK8lY8BOwYHKJbhrKBN1rZAhB6oX4pL3IZBuQtZCc76pvXGWYJ5Gz1s8HmL2QhP35ZBfVyKK5cClCuSXYHZBIIutSdi46ftU33uzhDbrtzvTV7q7CZCXhdhBjZBWx3HEMD2wJrhGTO38o7LCZCjzo4f2ZCtrGl76bt6w2aVZBTF269QDeZBtSgRsX8UM6YTDYZBfMq0OfYEKZCjHFHZCnmz2RQeOPdm1yQSwgqX3ZAgFzm\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1180,
+        -180
+      ],
+      "id": "89164fce-7a14-452b-884c-15b99230a370",
+      "name": "ĐĂNG BÀI IZIHOME"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v19.0/101360442285223/photos",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "=url",
+              "value": "={{ $json.array_url }}"
+            },
+            {
+              "name": "published",
+              "value": "false"
+            },
+            {
+              "name": "access_token",
+              "value": "EAAJsTwK8lY8BOwYHKJbhrKBN1rZAhB6oX4pL3IZBuQtZCc76pvXGWYJ5Gz1s8HmL2QhP35ZBfVyKK5cClCuSXYHZBIIutSdi46ftU33uzhDbrtzvTV7q7CZCXhdhBjZBWx3HEMD2wJrhGTO38o7LCZCjzo4f2ZCtrGl76bt6w2aVZBTF269QDeZBtSgRsX8UM6YTDYZBfMq0OfYEKZCjHFHZCnmz2RQeOPdm1yQSwgqX3ZAgFzm"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        320,
+        -180
+      ],
+      "id": "f691b107-ba1c-42fb-ac13-93ed330db0e5",
+      "name": "HTTP Request",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        80,
+        -300
+      ],
+      "id": "09e26a8e-5294-442f-b533-00a231c2b3a4",
+      "name": "Loop Over Items"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Test workflow’": {
+      "main": [
+        [
+          {
+            "node": "LẤY BÀI VIẾT FB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LẤY BÀI VIẾT FB": {
+      "main": [
+        [
+          {
+            "node": "Lay_toan_bo_anh",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI": {
+      "main": [
+        [
+          {
+            "node": "lấy id ảnh",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "lấy id ảnh": {
+      "main": [
+        [
+          {
+            "node": "ĐĂNG BÀI IZIHOME",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lay_toan_bo_anh": {
+      "main": [
+        [
+          {
+            "node": "UPLOAD ẢNH1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "UPLOAD ẢNH1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "OpenAI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "7bff13f9-87fe-494d-bf69-1f64157756e4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2bf6d90859e4f88afbda62f5e4833ca8f65eabf695ae84f0a3439bda268fb896"
+  },
+  "id": "aI9qH6bVhBpq1gbq",
+  "tags": []
+}
